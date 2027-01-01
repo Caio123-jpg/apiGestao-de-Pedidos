@@ -5,6 +5,7 @@ import jakarta.validation.constraints.*;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
+import org.hibernate.annotations.Check;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
@@ -14,6 +15,8 @@ import java.util.Objects;
 
 @Entity
 @Table(name = "cupom")
+@Check(name = "ck_cupom_uso_dentro_limite",
+        constraints = "limite_usos > 0 AND quantidade_de_usos >= 0 AND quantidade_de_usos <= limite_usos")
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 @Getter
 public class Coupon {

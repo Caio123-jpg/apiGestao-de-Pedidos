@@ -10,6 +10,7 @@ import jakarta.validation.constraints.Size;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
+import org.hibernate.annotations.Check;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -17,6 +18,7 @@ import java.util.Objects;
 
 @Entity
 @Table(name = "produto")
+@Check(name = "ck_produto_estoque_nao_negativo", constraints = "estoque >= 0")
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 @Getter
 public class Product {

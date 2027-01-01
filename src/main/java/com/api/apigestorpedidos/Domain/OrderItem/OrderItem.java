@@ -10,11 +10,13 @@ import jakarta.validation.constraints.Positive;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
+import org.hibernate.annotations.Check;
 
 import java.math.BigDecimal;
 
 @Entity
 @Table(name = "pedido_item")
+@Check(name = "ck_pedido_item_quantidade_positiva", constraints = "quantidade > 0")
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class OrderItem {

@@ -56,8 +56,8 @@ public class OrderService {
 
     @Transactional
     public OrderResponseDTO atualizarPedido(Long id, OrderRequestDTO dto) {
-        Order order = buscarPedidoPorId(id);
-        Coupon coupon = dto.cupomId() == null ? null : buscarCupomPorId(dto.cupomId());
+        Order order = buscarPedidoParaAtualizacao(id);
+        Coupon coupon = dto.cupomId() == null ? null : buscarCupomParaAtualizacao(dto.cupomId());
         order.atualizarItens(buscarProdutos(dto.itens()), coupon);
 
         return new OrderResponseDTO(orderRepository.save(order));
@@ -65,21 +65,27 @@ public class OrderService {
 
     @Transactional
     public OrderResponseDTO confirmarPedido(Long id) {
-        Order order = buscarPedidoPorId(id);
+        Order order = buscarPedidoParaAtualizacao(id);
+        bloquearProdutosDoPedido(order);
+        bloquearCupomDoPedido(order);
         order.confirmar();
         return new OrderResponseDTO(order);
     }
 
     @Transactional
     public OrderResponseDTO cancelarPedido(Long id) {
-        Order order = buscarPedidoPorId(id);
+        Order order = buscarPedidoParaAtualizacao(id);
+        if (order.getStatus() == StatusPedido.CONFIRMADO) {
+            bloquearProdutosDoPedido(order);
+            bloquearCupomDoPedido(order);
+        }
         order.cancelar();
         return new OrderResponseDTO(order);
     }
 
     @Transactional
     public void excluirPedido(Long id) {
-        Order order = buscarPedidoPorId(id);
+        Order order = buscarPedidoParaAtualizacao(id);
         if (order.getStatus() != StatusPedido.ABERTO) {
             throw new IllegalStateException("Somente pedidos abertos podem ser excluídos.");
         }
@@ -108,6 +114,35 @@ public class OrderService {
                 .orElseThrow(() -> new EntityNotFoundException("Pedido não encontrado"));
     }
 
+    private Order buscarPedidoParaAtualizacao(Long id) {
+        return orderRepository.findByIdForUpdate(id)
+                .orElseThrow(() -> new EntityNotFoundException("Pedido não encontrado"));
+    }
+
+    private void bloquearProdutosDoPedido(Order order) {
+        List<Long> productIds = order.getItens().stream()
+                .map(item -> item.getProduct().getId())
+                .distinct()
+                .sorted()
+                .toList();
+        if (productIds.isEmpty()) {
+            return;
+        }
+
+        List<Product> lockedProducts = productRepository.findAllByIdForUpdateInOrder(productIds);
+        if (lockedProducts.size() != productIds.size()) {
+            throw new EntityNotFoundException("Um ou mais produtos do pedido não foram encontrados");
+        }
+    }
+
+    private void bloquearCupomDoPedido(Order order) {
+        Coupon coupon = order.getCoupon();
+        if (coupon != null) {
+            couponRepository.findByIdForUpdate(coupon.getId())
+                    .orElseThrow(() -> new EntityNotFoundException("Cupom não encontrado"));
+        }
+    }
+
     private Product buscarProdutoPorId(Long id) {
         return productRepository.findById(id)
                 .orElseThrow(() -> new EntityNotFoundException("Produto não encontrado"));
@@ -115,6 +150,11 @@ public class OrderService {
 
     private Coupon buscarCupomPorId(Long id) {
         return couponRepository.findById(id)
+                .orElseThrow(() -> new EntityNotFoundException("Cupom não encontrado"));
+    }
+
+    private Coupon buscarCupomParaAtualizacao(Long id) {
+        return couponRepository.findByIdForUpdate(id)
                 .orElseThrow(() -> new EntityNotFoundException("Cupom não encontrado"));
     }
 }

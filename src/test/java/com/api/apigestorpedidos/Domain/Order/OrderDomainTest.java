@@ -53,13 +53,19 @@ class OrderDomainTest {
     void confirmationRejectsInsufficientStockWithoutChangingStock() {
         Product available = new Product("Café", new BigDecimal("10.00"), LocalDate.now(), 5);
         Product unavailable = new Product("Chá", new BigDecimal("8.00"), LocalDate.now(), 1);
+        Coupon coupon = new Coupon(
+                "estoque-insuficiente", new BigDecimal("5.00"), TipoDesconto.VALOR,
+                BigDecimal.ZERO, LocalDate.now().plusDays(1), 1
+        );
         Order order = Order.criar();
         order.adicionarProduto(available, 1);
         order.adicionarProduto(unavailable, 2);
+        order.aplicarCupom(coupon);
 
         assertThrows(IllegalStateException.class, order::confirmar);
         assertEquals(5, available.getEstoque());
         assertEquals(1, unavailable.getEstoque());
+        assertEquals(0, coupon.getQuantidadeDeUsos());
         assertEquals(StatusPedido.ABERTO, order.getStatus());
     }
 
